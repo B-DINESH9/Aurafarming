@@ -1,72 +1,64 @@
 # AuraFarming Auto-Editor
 
-AuraFarming is a real-time Python desktop application that acts as your personal videographer and cinematic editor. It uses your webcam with live face tracking to record short clips, apply stylized Reels/TikTok-style edits synced to music, preview the result, and save the finished `.mp4` video wherever you choose.
+**Live Web App (GitHub Pages):** https://b-dinesh9.github.io/Aurafarming/
+
+AuraFarming is a real-time videographer and cinematic editor available both as a **Browser Web App** (runs statically on GitHub Pages) and a **Python Desktop App** (`face_monitor.py`). It tracks your face from your webcam, records short clips, applies stylized Reels/TikTok-style edits synced to music, previews the result in a floating PiP player, and lets you save the video.
+
+---
 
 ## Features
 
-### Real-Time Face Tracking & 3D HUD
-- Uses OpenCV Haar Cascades (`opencv-python < 5`) to lock onto your face and render a rotating 3D HUD wireframe cube.
-- Opens your webcam at up to Full HD (`1920x1080`) with smoothed vertical `720x1280` face-centered cropping.
-- Press **Spacebar** anytime during live view to trigger a punch-zoom and chromatic aberration pulse.
+- **Real-Time Face Tracking & 3D HUD**: Locks onto your face (MediaPipe BlazeFace / native `FaceDetector` in browser; OpenCV Haar Cascades on desktop) with a futuristic 3D wireframe HUD cube and smoothed `720x1280` vertical framing.
+- **Interactive Studio Controls**:
+  - **`▶ START`**: Records a 15-second take (`1080p` → `720x1280` vertical), edits the clips, and syncs the selected music track.
+  - **`Edit & Music` Selector**: Choose **`Auto (Cycle)`**, **`Sigma`**, **`Warm (Second)`**, or **`Phonk Zoom`**.
+  - **`↻ REPLAY`**: Rewatch the generated edit and music in the Picture-in-Picture (PiP) player without re-recording.
+  - **`💾 SAVE VIDEO`**: Save the edited video file (with audio) directly to your device.
+  - **Spacebar / `⚡ PUNCH ZOOM`**: Trigger a punch-zoom and chromatic split effect on the live view.
+- **3-Style Dynamic Engine**:
+  1. **Sigma Edit**: Moody desaturated grade, sharpening, speed ramps, and dip-to-black transitions (`sigma.mp4`).
+  2. **Warm (`Second`) Edit**: Warm filmic tone, Ken Burns push-in zoom, and zoom-flash cuts (`second.mp4`).
+  3. **Phonk Zoom (`Third`) Edit**: Fast 10-second montage with micro-cuts, vertical slide wipes, impact shakes, sliding face cutouts, and "WASTED" stingers (`third.wav`).
 
-### Interactive Studio Controls
-1. **Standby Preview**: Launches straight into a live camera preview scaled to fit your screen.
-2. **`▶ START`**: Records a 15-second take (five 3-second `MJPG` clips), edits the footage, and muxes the selected music track into an H.264 `.mp4` (`libx264`, CRF 17, 192 kbps AAC audio).
-3. **`Edit & Music` Selector**: Choose between **`Auto (Cycle)`**, **`Sigma`**, **`Warm (Second)`**, or **`Phonk Zoom`** before clicking Start.
-4. **`↻ REPLAY`**: Watch the finished edit and music again inside the Picture-in-Picture (PiP) player without re-recording.
-5. **`💾 SAVE VIDEO`**: Opens a **Save As** dialog (defaulting to `saved/`) so you can export and keep any edit you like.
+---
 
-### 3-Style Dynamic Engine
-1. **Sigma Edit**: Moody desaturated grade, crisp sharpening, speed ramps, and dip-to-black transitions (`sigma.mp4` audio).
-2. **Warm (`Second`) Edit**: Warm filmic bloom, continuous Ken Burns push-in zoom, zoom-flash cuts, and letterboxing (`second.mp4` audio).
-3. **Phonk Zoom (`Third`) Edit**: 10-second fast montage with 14 micro-cuts, feathered sliding subject cutouts, vertical slide wipes, impact shakes, and "WASTED" stingers (`third.wav` audio).
+## Option 1: Browser Web App (GitHub Pages)
 
-## Requirements
+The web version lives in `index.html`, `web/app.js`, and `web/styles.css` and runs entirely client-side in Chrome/Edge/Firefox/Safari using WebRTC (`getUserMedia`), HTML5 `<canvas>`, Web Audio API, and `MediaRecorder`.
 
-- **Python**: 3.10 – 3.12 (with `tkinter`, included with standard Python on Windows/macOS)
-- **Python packages** (see [`requirements.txt`](requirements.txt)):
-  - `opencv-python>=4.8.0,<5` *(OpenCV `4.x` is required because OpenCV `5.x` removed `cv2.CascadeClassifier`)*
+### Enable the GitHub Pages Live Link
+If `https://b-dinesh9.github.io/Aurafarming/` shows a 404, turn on Pages once in GitHub:
+1. Open **https://github.com/B-DINESH9/Aurafarming/settings/pages**.
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**.
+3. Select Branch **`main`** and folder **`/ (root)`**, then click **Save**.
+4. Wait ~1 minute and refresh **https://b-dinesh9.github.io/Aurafarming/**.
+
+---
+
+## Option 2: Python Desktop App
+
+### Requirements
+- **Python**: 3.10 – 3.12 (with `tkinter`)
+- **Python packages** ([`requirements.txt`](requirements.txt)):
+  - `opencv-python>=4.8.0,<5` *(OpenCV `4.x` required for `cv2.CascadeClassifier`)*
   - `pillow>=10.0.0`
   - `numpy>=1.24.0`
-- **FFmpeg & FFplay**: Required for audio playback (`ffplay`) and H.264 video + audio muxing (`ffmpeg`). (`afplay` is used automatically for audio playback on macOS.)
+- **FFmpeg & FFplay**: Required for audio playback (`ffplay`) and H.264 (`libx264`) video + AAC audio muxing (`ffmpeg`). (`afplay` is used on macOS.)
 
-## Setup & Usage
-
+### Setup & Run
 1. **Clone the repository**:
    ```bash
    git clone https://github.com/B-DINESH9/Aurafarming.git
    cd Aurafarming
    ```
-
 2. **Install Python dependencies**:
    ```bash
    pip install -r requirements.txt
    ```
-
 3. **Install FFmpeg**:
-   - **Windows** (using winget):
-     ```powershell
-     winget install --id Gyan.FFmpeg
-     ```
-     *(Make sure `ffmpeg` and `ffplay` are on your `PATH`, or place `ffmpeg.exe` and `ffplay.exe` directly inside the project directory.)*
-   - **macOS**:
-     ```bash
-     brew install ffmpeg
-     ```
-   - **Linux (Debian/Ubuntu)**:
-     ```bash
-     sudo apt install ffmpeg
-     ```
-
-4. **Ensure media assets are in the project directory**:
-   `sigma.mp4`, `second.mp4`, `third.mp4`, `third.wav`, `waiting.wav`, and `confim.wav`.
-
-5. **Run the application**:
-   - **Windows**: Double-click `run.bat` or run:
-     ```powershell
-     python face_monitor.py
-     ```
-   - **macOS / Linux**:
-     ```bash
-     python3 face_monitor.py
-     ```
+   - **Windows**: `winget install --id Gyan.FFmpeg` *(ensure `ffmpeg` and `ffplay` are on `PATH`, or copy `ffmpeg.exe` and `ffplay.exe` into the repo folder)*
+   - **macOS**: `brew install ffmpeg`
+   - **Linux**: `sudo apt install ffmpeg`
+4. **Run**:
+   - **Windows**: Double-click `run.bat` or run `python face_monitor.py`
+   - **macOS / Linux**: `python3 face_monitor.py`

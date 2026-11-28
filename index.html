@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraFarming — MONITOR</title>
+  <link rel="stylesheet" href="web/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="dot"></span>
+        <span>AURAFARMING // MONITOR</span>
+      </div>
+      <div class="top-meta">
+        <span id="camResBadge" class="badge">CAM: INITIALIZING</span>
+        <button id="punchBtn" class="btn btn-ghost" type="button" title="Spacebar">⚡ PUNCH ZOOM</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="monitorCanvas" width="1080" height="608"></canvas>
+      <div id="permissionOverlay" class="permission-overlay hidden">
+        <div class="permission-card">
+          <h2>Enable Webcam Access</h2>
+          <p id="permissionMessage">Allow camera permission to start live face tracking and recording.</p>
+          <button id="retryCamBtn" class="btn btn-start" type="button">Enable Camera</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="hud-footer">
+      <div class="status-group">
+        <div id="statusText" class="status-text">INITIALIZING CAMERA...</div>
+        <div id="phaseText" class="phase-text">PHASE 1/4: STANDBY — Allow camera access and click START when ready</div>
+      </div>
+
+      <div class="controls-bar">
+        <button id="startBtn" class="btn btn-start" type="button" disabled>INITIALIZING...</button>
+        <button id="replayBtn" class="btn btn-secondary" type="button" disabled>↻ REPLAY</button>
+        <button id="saveBtn" class="btn btn-save" type="button" disabled>💾 SAVE VIDEO</button>
+
+        <label class="style-picker">
+          <span>Edit &amp; Music:</span>
+          <select id="styleSelect">
+            <option value="auto">Auto (Cycle)</option>
+            <option value="sigma">Sigma</option>
+            <option value="second">Warm (Second)</option>
+            <option value="third">Phonk Zoom</option>
+          </select>
+        </label>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Hidden elements used for webcam capture and video/audio playback -->
+  <video id="webcamVideo" playsinline muted autoplay class="hidden-media"></video>
+  <video id="pipVideo" playsinline class="hidden-media"></video>
+
+  <script type="module" src="web/app.js"></script>
+</body>
+</html>
