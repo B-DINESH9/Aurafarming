@@ -111,11 +111,19 @@ body {
   padding: 10px 16px;
 }
 
+.canvas-box {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 1080px;
+}
+
 .live-webcam-backing {
   position: absolute;
-  inset: 10px 16px;
-  width: calc(100% - 32px);
-  height: calc(100% - 20px);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   transform: scaleX(-1);
   pointer-events: none;
@@ -125,10 +133,10 @@ body {
 #monitorCanvas {
   position: relative;
   z-index: 1;
-  width: 100%;
-  max-width: 1080px;
+  max-width: 100%;
   max-height: calc(100vh - 210px);
-  object-fit: contain;
+  width: auto;
+  height: auto;
   display: block;
   border-radius: 6px;
   background: transparent;

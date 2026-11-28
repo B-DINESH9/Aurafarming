@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AuraFarming — MONITOR</title>
-  <link rel="stylesheet" href="web/styles.css" />
+  <link rel="stylesheet" href="web/styles.css?v=3" />
 </head>
 <body>
   <div class="app-shell">
@@ -14,7 +14,7 @@
         <span>AURAFARMING // MONITOR</span>
       </div>
       <div class="top-meta">
-        <select id="camSelect" class="cam-select" title="Switch Camera" aria-label="Select Camera"></select>
+        <select id="camSelect" class="cam-select" style="display:none" title="Switch Camera" aria-label="Select Camera"></select>
         <span id="camResBadge" class="badge">CAM: INITIALIZING</span>
         <span id="faceAiBadge" class="badge">FACE AI: LOADING</span>
         <button id="punchBtn" class="btn btn-ghost" type="button" title="Spacebar">⚡ PUNCH ZOOM</button>
@@ -22,8 +22,10 @@
     </header>
 
     <main class="stage-wrap">
-      <video id="webcamVideo" playsinline muted autoplay class="live-webcam-backing"></video>
-      <canvas id="monitorCanvas" width="1080" height="608"></canvas>
+      <div class="canvas-box">
+        <video id="webcamVideo" playsinline muted autoplay class="live-webcam-backing"></video>
+        <canvas id="monitorCanvas" width="1080" height="608"></canvas>
+      </div>
       <div id="permissionOverlay" class="permission-overlay hidden">
         <div class="permission-card">
           <h2>Enable Webcam Access</h2>
@@ -60,6 +62,6 @@
   <!-- Hidden video used for PiP playback -->
   <video id="pipVideo" playsinline class="hidden-media"></video>
 
-  <script type="module" src="web/app.js"></script>
+  <script type="module" src="web/app.js?v=3"></script>
 </body>
 </html>

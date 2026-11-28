@@ -145,6 +145,7 @@ async function populateCameras(activeTrack) {
       if (cam.deviceId === activeId) opt.selected = true;
       camSelect.appendChild(opt);
     });
+    camSelect.style.display = cams.length > 1 ? "inline-block" : "none";
   } catch (_) {}
 }
 
