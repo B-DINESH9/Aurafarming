@@ -74,7 +74,23 @@ body {
 .top-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cam-select {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 0.78rem;
+  max-width: 190px;
+  cursor: pointer;
+}
+
+.cam-select:empty {
+  display: none;
 }
 
 .badge {
@@ -95,14 +111,27 @@ body {
   padding: 10px 16px;
 }
 
+.live-webcam-backing {
+  position: absolute;
+  inset: 10px 16px;
+  width: calc(100% - 32px);
+  height: calc(100% - 20px);
+  object-fit: contain;
+  transform: scaleX(-1);
+  pointer-events: none;
+  z-index: 0;
+}
+
 #monitorCanvas {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 1080px;
   max-height: calc(100vh - 210px);
   object-fit: contain;
   display: block;
   border-radius: 6px;
-  background: #1a1a1a;
+  background: transparent;
 }
 
 .permission-overlay {

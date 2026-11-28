@@ -14,12 +14,15 @@
         <span>AURAFARMING // MONITOR</span>
       </div>
       <div class="top-meta">
+        <select id="camSelect" class="cam-select" title="Switch Camera" aria-label="Select Camera"></select>
         <span id="camResBadge" class="badge">CAM: INITIALIZING</span>
+        <span id="faceAiBadge" class="badge">FACE AI: LOADING</span>
         <button id="punchBtn" class="btn btn-ghost" type="button" title="Spacebar">⚡ PUNCH ZOOM</button>
       </div>
     </header>
 
     <main class="stage-wrap">
+      <video id="webcamVideo" playsinline muted autoplay class="live-webcam-backing"></video>
       <canvas id="monitorCanvas" width="1080" height="608"></canvas>
       <div id="permissionOverlay" class="permission-overlay hidden">
         <div class="permission-card">
@@ -54,8 +57,7 @@
     </footer>
   </div>
 
-  <!-- Hidden elements used for webcam capture and video/audio playback -->
-  <video id="webcamVideo" playsinline muted autoplay class="hidden-media"></video>
+  <!-- Hidden video used for PiP playback -->
   <video id="pipVideo" playsinline class="hidden-media"></video>
 
   <script type="module" src="web/app.js"></script>

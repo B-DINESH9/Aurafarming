@@ -29,6 +29,8 @@ const styleSelect = document.getElementById("styleSelect");
 const statusText = document.getElementById("statusText");
 const phaseText = document.getElementById("phaseText");
 const camResBadge = document.getElementById("camResBadge");
+const faceAiBadge = document.getElementById("faceAiBadge");
+const camSelect = document.getElementById("camSelect");
 const permissionOverlay = document.getElementById("permissionOverlay");
 const permissionMessage = document.getElementById("permissionMessage");
 const retryCamBtn = document.getElementById("retryCamBtn");
@@ -48,6 +50,9 @@ const exportCtx = exportCanvas.getContext("2d", { alpha: false });
 const state = {
   phase: STATE_WAITING,
   camReady: false,
+  currentStream: null,
+  selectedDeviceId: null,
+  blackFrameWarned: false,
   faceDetector: null,
   nativeDetector: null,
   detectBusy: false,
@@ -91,56 +96,117 @@ function getPreferredMimeType() {
 }
 
 async function initFaceDetection() {
-  // Prefer MediaPipe BlazeFace via CDN; gracefully fall back to native FaceDetector or center crop
+  if (state.faceDetector || state.nativeDetector) return;
+  faceAiBadge.textContent = "FACE AI: LOADING";
   try {
-    const mp = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
+    const mp = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
     const vision = await mp.FilesetResolver.forVisionTasks(
       "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
     );
-    state.faceDetector = await mp.FaceDetector.createFromOptions(vision, {
-      baseOptions: {
-        modelAssetPath:
-          "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
-        delegate: "GPU",
-      },
-      runningMode: "VIDEO",
-    });
+    const modelUrl =
+      "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+    try {
+      state.faceDetector = await mp.FaceDetector.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
+        runningMode: "VIDEO",
+      });
+    } catch (_) {
+      state.faceDetector = await mp.FaceDetector.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
+        runningMode: "VIDEO",
+      });
+    }
+    faceAiBadge.textContent = "FACE AI: ON";
   } catch (err) {
     console.warn("MediaPipe FaceDetector unavailable, checking native API:", err);
     if ("FaceDetector" in window) {
       try {
         state.nativeDetector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+        faceAiBadge.textContent = "FACE AI: NATIVE";
+        return;
       } catch (_) {
         state.nativeDetector = null;
       }
     }
+    faceAiBadge.textContent = "FACE AI: CENTER";
   }
 }
 
-async function initCamera() {
+async function populateCameras(activeTrack) {
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter((d) => d.kind === "videoinput");
+    const activeId = activeTrack?.getSettings()?.deviceId || state.selectedDeviceId || "";
+    camSelect.innerHTML = "";
+    cams.forEach((cam, idx) => {
+      const opt = document.createElement("option");
+      opt.value = cam.deviceId;
+      opt.textContent = cam.label || `Camera ${idx + 1}`;
+      if (cam.deviceId === activeId) opt.selected = true;
+      camSelect.appendChild(opt);
+    });
+  } catch (_) {}
+}
+
+function syncCanvasResolution(vw, vh) {
+  if (!vw || !vh) return;
+  if (rawCanvas.width === vw && rawCanvas.height === vh) return;
+  rawCanvas.width = vw;
+  rawCanvas.height = vh;
+  const dispW = Math.min(1080, vw);
+  const dispH = Math.round(dispW * (vh / vw));
+  monitorCanvas.width = dispW;
+  monitorCanvas.height = dispH;
+  state.pipH = Math.round(dispH * 0.3);
+  camResBadge.textContent = `CAM: ${vw}×${vh}`;
+}
+
+async function initCamera(deviceId = null) {
   permissionOverlay.classList.add("hidden");
   setStatus("INITIALIZING CAMERA...", "PHASE 1/4: Requesting HD webcam access");
+  state.camReady = false;
+  state.blackFrameWarned = false;
+  state.faceBox = null;
+
+  if (state.currentStream) {
+    state.currentStream.getTracks().forEach((t) => t.stop());
+    state.currentStream = null;
+  }
+
   try {
+    const videoConstraints = deviceId
+      ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      : { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: "user" };
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: "user" },
+      video: videoConstraints,
       audio: false,
     });
+    state.currentStream = stream;
+    const track = stream.getVideoTracks()[0];
+    state.selectedDeviceId = track?.getSettings()?.deviceId || deviceId;
+
     webcamVideo.srcObject = stream;
+    await new Promise((resolve) => {
+      if (webcamVideo.readyState >= 1 && webcamVideo.videoWidth > 0) {
+        resolve();
+        return;
+      }
+      const onReady = () => {
+        webcamVideo.removeEventListener("loadedmetadata", onReady);
+        resolve();
+      };
+      webcamVideo.addEventListener("loadedmetadata", onReady);
+      setTimeout(resolve, 1500);
+    });
     await webcamVideo.play();
 
-    const vw = webcamVideo.videoWidth || 1280;
-    const vh = webcamVideo.videoHeight || 720;
-    rawCanvas.width = vw;
-    rawCanvas.height = vh;
+    const settings = track?.getSettings() || {};
+    const vw = webcamVideo.videoWidth || settings.width || 1280;
+    const vh = webcamVideo.videoHeight || settings.height || 720;
+    syncCanvasResolution(vw, vh);
 
-    // Fit monitor display canvas cleanly to webcam aspect ratio (max 1080px wide)
-    const dispW = Math.min(1080, vw);
-    const dispH = Math.round(dispW * (vh / vw));
-    monitorCanvas.width = dispW;
-    monitorCanvas.height = dispH;
-    state.pipH = Math.round(dispH * 0.3);
+    await populateCameras(track);
 
-    camResBadge.textContent = `CAM: ${vw}×${vh}`;
     state.camReady = true;
     startBtn.disabled = false;
     startBtn.textContent = "▶ START";
@@ -404,10 +470,14 @@ function renderMonitorFrame(nowMs) {
   const w = monitorCanvas.width;
   const h = monitorCanvas.height;
 
-  if (!state.camReady || webcamVideo.readyState < 2) {
+  if (!state.camReady || webcamVideo.readyState < 2 || webcamVideo.videoWidth === 0) {
     renderStandbyScreen(w, h);
     requestAnimationFrame(renderMonitorFrame);
     return;
+  }
+
+  if (webcamVideo.videoWidth !== rawCanvas.width || webcamVideo.videoHeight !== rawCanvas.height) {
+    syncCanvasResolution(webcamVideo.videoWidth, webcamVideo.videoHeight);
   }
 
   // Draw mirrored full-resolution frame onto rawCanvas
@@ -418,6 +488,25 @@ function renderMonitorFrame(nowMs) {
   rawCtx.restore();
 
   state.frameCount += 1;
+  if (state.frameCount === 60 && !state.blackFrameWarned && state.phase === STATE_WAITING) {
+    const sample = rawCtx.getImageData(
+      Math.floor(rawCanvas.width / 2),
+      Math.floor(rawCanvas.height / 2),
+      16,
+      16
+    ).data;
+    let maxVal = 0;
+    for (let i = 0; i < sample.length; i += 4) {
+      maxVal = Math.max(maxVal, sample[i], sample[i + 1], sample[i + 2]);
+    }
+    if (maxVal === 0) {
+      state.blackFrameWarned = true;
+      setStatus(
+        "CAMERA SHOWING BLACK — Switch camera above or check laptop privacy shutter / other apps",
+        "PHASE 1/4: STANDBY — No image signal from active camera"
+      );
+    }
+  }
   updateFaceBox(nowMs);
 
   // Capture raw cropped frame BEFORE live effects when recording (~25-30 fps target)
@@ -1009,7 +1098,10 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-retryCamBtn.addEventListener("click", initCamera);
+retryCamBtn.addEventListener("click", () => initCamera(state.selectedDeviceId));
+camSelect.addEventListener("change", () => {
+  if (camSelect.value) initCamera(camSelect.value);
+});
 
 requestAnimationFrame(renderMonitorFrame);
 initCamera();
